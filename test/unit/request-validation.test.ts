@@ -1,11 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
-import { AppRequests } from "../../src/domains/app/requests.ts";
-import { ExamsRequests } from "../../src/domains/exams/requests.ts";
-import { MessagesRequests } from "../../src/domains/messages/requests.ts";
-import { SessionRequests } from "../../src/domains/session/requests.ts";
-import { TimetableRequests } from "../../src/domains/timetable/requests.ts";
-import { InvalidRequestError } from "../../src/internal/errors.ts";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import { AppRequests } from "#/domains/app/requests.ts";
+import { ExamsRequests } from "#/domains/exams/requests.ts";
+import { MessagesRequests } from "#/domains/messages/requests.ts";
+import { SessionRequests } from "#/domains/session/requests.ts";
+import { TimetableRequests } from "#/domains/timetable/requests.ts";
+import { InvalidRequestError } from "#/internal/errors.ts";
 import {
   PositiveInteger,
   type RequestDescriptor,
@@ -13,7 +14,7 @@ import {
   request,
   validateAndResolveRequest,
   validateRequest,
-} from "../../src/internal/request.ts";
+} from "#/internal/request.ts";
 
 /**
  * Feeds a descriptor input its own type system would reject. The point of these

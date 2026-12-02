@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { NonBlankString, RequestPolicy, schemaRequest } from "../../internal/request.ts";
+import * as Schema from "effect/Schema";
+import { NonBlankString, RequestPolicy, schemaRequest } from "#/internal/request.ts";
 import { SessionStatusSchema } from "./schema.ts";
 
 const SessionStatusInput = Schema.Struct({ clientTimeZone: Schema.optional(NonBlankString) });

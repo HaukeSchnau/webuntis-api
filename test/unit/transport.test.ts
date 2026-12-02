@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Duration, Effect, Fiber } from "effect";
-import { TestClock } from "effect/testing";
-import { withTransientRetries } from "../../src/internal/transport.ts";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as TestClock from "effect/testing/TestClock";
+import { withTransientRetries } from "#/internal/transport.ts";
 import { makeMockHttpClient } from "./helpers.ts";
 
 describe("WebUntis transport retries", () => {

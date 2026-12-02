@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { RequestPolicy, schemaRequest } from "../../internal/request.ts";
+import * as Schema from "effect/Schema";
+import { RequestPolicy, schemaRequest } from "#/internal/request.ts";
 import {
   AppDataSchema,
   AppExamIntegrationsSchema,

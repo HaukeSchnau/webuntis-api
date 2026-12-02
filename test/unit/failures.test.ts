@@ -1,9 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Duration, Effect, Fiber, Layer } from "effect";
-import { TestClock } from "effect/testing";
-import { AuthClient } from "../../src/auth.ts";
-import { webUntisLayer } from "../../src/client.ts";
-import type { WebUntisConnection } from "../../src/internal/connection.ts";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as TestClock from "effect/testing/TestClock";
+import { AuthClient } from "#/auth.ts";
+import { webUntisLayer } from "#/client.ts";
+import type { WebUntisConnection } from "#/internal/connection.ts";
 import {
   ConfigurationError,
   InvalidCredentials,
@@ -11,9 +14,9 @@ import {
   RateLimited,
   TransportError,
   UpstreamRejected,
-} from "../../src/internal/errors.ts";
-import { WebUntisHttp } from "../../src/internal/http.ts";
-import type { ConnectionLimits } from "../../src/internal/transport.ts";
+} from "#/internal/errors.ts";
+import { WebUntisHttp } from "#/internal/http.ts";
+import type { ConnectionLimits } from "#/internal/transport.ts";
 import {
   jsonResponse,
   makeCoreTestLayer,

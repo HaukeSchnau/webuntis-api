@@ -1,15 +1,13 @@
-import { Effect, type Schema } from "effect";
+import * as Effect from "effect/Effect";
+import type * as Schema from "effect/Schema";
 import type { WebUntisError } from "./errors.ts";
 import type { WebUntisHttp } from "./http.ts";
 import type { SchemaRequestDescriptor } from "./request.ts";
 
 /**
- * Builds the operation shapes every domain service is assembled from.
- *
- * Domain service interfaces stay hand-written (see ADR 0003) — this only removes
- * the mechanical body that would otherwise be repeated per endpoint, and derives
- * span names from the owning service so they cannot drift from the method they
- * describe.
+ * Builds the operation shapes every domain service is assembled from. The service interfaces
+ * stay hand-written (ADR 0003); this removes the body each endpoint would repeat and derives
+ * span names from the owning service, so they can't drift from the method they describe.
  */
 export const makeOperations = (http: WebUntisHttp["Service"], clientName: string) => {
   const span = (operation: string) => `${clientName}.${operation}`;

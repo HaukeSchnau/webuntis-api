@@ -1,6 +1,11 @@
-import { Clock, Context, Effect, Layer, type Result, type Schema } from "effect";
-import type { HttpClientResponse } from "effect/http";
-import { HttpClientRequest } from "effect/http";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import type * as Result from "effect/Result";
+import type * as Schema from "effect/Schema";
+import type * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import {
   type DecodeError,
   decodeError,
@@ -9,7 +14,7 @@ import {
   TransportError,
   type WebUntisError,
 } from "./errors.ts";
-import { MetadataState } from "./metadata-state.ts";
+import { MetadataState } from "./metadataState.ts";
 import {
   type HeaderParams,
   type QueryParams,
@@ -20,8 +25,8 @@ import {
   validateAndResolveRequest,
 } from "./request.ts";
 import { decodeResponse } from "./schema.ts";
-import { CurrentSchoolYearId } from "./school-year-context.ts";
-import { SessionState } from "./session-state.ts";
+import { CurrentSchoolYearId } from "./schoolYearContext.ts";
+import { SessionState } from "./sessionState.ts";
 import type { AuthenticatedState, MetadataSnapshot } from "./state.ts";
 
 const defaultAcceptHeader = "application/json, text/plain, */*";
@@ -85,43 +90,43 @@ const resolveSchoolYearId = (
     : metadataSchoolYearId;
 };
 
-const buildRequest = (
+// Runs inside the span of `WebUntisHttp.execute`.
+const buildRequest = Effect.fnUntraced(function* (
   state: RequestState,
   method: HttpMethod,
   path: string,
   options: RequestOptions,
-) =>
-  Effect.gen(function* () {
-    const currentSchoolYearId = yield* CurrentSchoolYearId;
+) {
+  const currentSchoolYearId = yield* CurrentSchoolYearId;
 
-    let request = HttpClientRequest.make(method)(requestUrl(state, path)).pipe(
-      HttpClientRequest.setUrlParams(options.query ?? {}),
-      HttpClientRequest.setHeaders(mergeHeaders({ accept: defaultAcceptHeader }, options.headers)),
-      HttpClientRequest.bearerToken(state.token),
+  let request = HttpClientRequest.make(method)(requestUrl(state, path)).pipe(
+    HttpClientRequest.setUrlParams(options.query ?? {}),
+    HttpClientRequest.setHeaders(mergeHeaders({ accept: defaultAcceptHeader }, options.headers)),
+    HttpClientRequest.bearerToken(state.token),
+  );
+
+  if (state.tenantId !== undefined) {
+    request = HttpClientRequest.setHeader(request, "Tenant-Id", state.tenantId);
+  }
+
+  const schoolYearId = resolveSchoolYearId(state, options, currentSchoolYearId);
+
+  if (schoolYearId !== undefined) {
+    request = HttpClientRequest.setHeader(
+      request,
+      "X-Webuntis-Api-School-Year-Id",
+      String(schoolYearId),
     );
+  }
 
-    if (state.tenantId !== undefined) {
-      request = HttpClientRequest.setHeader(request, "Tenant-Id", state.tenantId);
-    }
+  if (method !== "GET" && options.body !== undefined) {
+    request = yield* HttpClientRequest.bodyJson(request, options.body).pipe(
+      Effect.mapError((error) => transportError(method, path, error)),
+    );
+  }
 
-    const schoolYearId = resolveSchoolYearId(state, options, currentSchoolYearId);
-
-    if (schoolYearId !== undefined) {
-      request = HttpClientRequest.setHeader(
-        request,
-        "X-Webuntis-Api-School-Year-Id",
-        String(schoolYearId),
-      );
-    }
-
-    if (method !== "GET" && options.body !== undefined) {
-      request = yield* HttpClientRequest.bodyJson(request, options.body).pipe(
-        Effect.mapError((error) => transportError(method, path, error)),
-      );
-    }
-
-    return request;
-  });
+  return request;
+});
 
 /** Reads the body so the connection is released, ignoring whatever it holds. */
 const drainBody = (response: HttpClientResponse.HttpClientResponse) =>
@@ -209,34 +214,32 @@ export class WebUntisHttp extends Context.Service<WebUntisHttp, WebUntisHttpShap
         );
 
       /** Runs a request, retrying exactly once if the session was rejected. */
-      const execute = (method: HttpMethod, path: string, options: RequestOptions = {}) =>
-        Effect.gen(function* () {
-          const policy = options.policy ?? RequestPolicy.Metadata;
-          const attemptOptions = { ...options, policy };
+      const execute = Effect.fn("WebUntisHttp.execute")(function* (
+        method: HttpMethod,
+        path: string,
+        options: RequestOptions = {},
+      ) {
+        const policy = options.policy ?? RequestPolicy.Metadata;
+        const attemptOptions = { ...options, policy };
 
-          const state = yield* resolveState(policy);
-          const initialResponse = yield* executeRequest(state, method, path, attemptOptions);
+        const state = yield* resolveState(policy);
+        const initialResponse = yield* executeRequest(state, method, path, attemptOptions);
 
-          // Only 401 means the session is gone. A 403 is a permission the
-          // account lacks, and logging in again would not change it.
-          if (initialResponse.status !== 401) {
-            return yield* failIfNonSuccess(method, path, initialResponse);
-          }
+        // Only 401 means the session is gone. A 403 is a permission the
+        // account lacks, and logging in again would not change it.
+        if (initialResponse.status !== 401) {
+          return yield* failIfNonSuccess(method, path, initialResponse);
+        }
 
-          yield* drainBody(initialResponse);
-          yield* sessionState.invalidate(state.generation);
+        yield* drainBody(initialResponse);
+        yield* sessionState.invalidate(state.generation);
 
-          const refreshedState = yield* resolveState(policy);
+        const refreshedState = yield* resolveState(policy);
 
-          const retriedResponse = yield* executeRequest(
-            refreshedState,
-            method,
-            path,
-            attemptOptions,
-          );
+        const retriedResponse = yield* executeRequest(refreshedState, method, path, attemptOptions);
 
-          return yield* failIfNonSuccess(method, path, retriedResponse);
-        });
+        return yield* failIfNonSuccess(method, path, retriedResponse);
+      });
 
       const executeResolved = (
         resolved: ResolvedRequestDescriptor,

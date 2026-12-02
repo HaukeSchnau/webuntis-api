@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
 const EndpointCatalogSchema = Schema.Struct({

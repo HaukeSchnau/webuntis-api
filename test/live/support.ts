@@ -1,3 +1,4 @@
+import { expect } from "@effect/vitest";
 import type {
   AppData,
   AppExamIntegrations,
@@ -44,9 +45,9 @@ import type {
   TodayMeta,
   UserContactData,
   UserEmail,
-} from "../../src/domains/schemas.ts";
-import type { MobileDataV1V2 } from "../../src/domains/app/schema.ts";
-import { PermissionDenied, TransportError, UpstreamRejected } from "../../src/internal/errors.ts";
+} from "#/domains/schemas.ts";
+import type { MobileDataV1V2 } from "#/domains/app/schema.ts";
+import { PermissionDenied, TransportError, UpstreamRejected } from "#/internal/errors.ts";
 
 const isBlank = (value: string | undefined) => value === undefined || value === "";
 
@@ -290,7 +291,7 @@ export const normalizeRejection = (error: unknown) => {
       error instanceof UpstreamRejected
     )
   ) {
-    throw new TypeError(`expected a refused request, got ${String(error)}`);
+    return expect.unreachable(`expected a refused request, got ${String(error)}`);
   }
 
   const rawBody = error.body ?? "";

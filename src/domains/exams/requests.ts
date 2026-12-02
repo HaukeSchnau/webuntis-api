@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { IsoDate, PositiveInteger, RequestPolicy, schemaRequest } from "../../internal/request.ts";
+import * as Schema from "effect/Schema";
+import { IsoDate, PositiveInteger, RequestPolicy, schemaRequest } from "#/internal/request.ts";
 import {
   ExamDetailSchema,
   ExamFilterSchema,

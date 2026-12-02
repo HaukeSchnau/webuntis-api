@@ -1,4 +1,4 @@
-import { RequestPolicy, schemaRequest } from "../../internal/request.ts";
+import { RequestPolicy, schemaRequest } from "#/internal/request.ts";
 import { UserContactDataSchema, UserEmailSchema } from "./schema.ts";
 
 export const ProfileRequests = {

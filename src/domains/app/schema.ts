@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { EntityId } from "../../internal/schema.ts";
+import * as Schema from "effect/Schema";
+import { EntityId } from "#/internal/schema.ts";
 import {
   HolidaySchema,
   JsonObjectSchema,
@@ -7,7 +7,7 @@ import {
   SchoolyearWithTimeGridSchema,
   TenantSchema,
   UserSchema,
-} from "../shared/schema.ts";
+} from "#/domains/tenant/schema.ts";
 
 export const AppDataSchema = Schema.Struct({
   departments: JsonObjectSchema.pipe(Schema.Array, Schema.optional),

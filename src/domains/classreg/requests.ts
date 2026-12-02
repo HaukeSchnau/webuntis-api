@@ -1,11 +1,11 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import {
   IsoDate,
   orderedRange,
   PositiveInteger,
   RequestPolicy,
   schemaRequest,
-} from "../../internal/request.ts";
+} from "#/internal/request.ts";
 import {
   ClassregAbsencesMetaSchema,
   ClassregHomeworkDateRangeTypeSchema,

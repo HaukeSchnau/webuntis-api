@@ -1,9 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ConfigProvider, Effect, Layer, LayerMap, Redacted } from "effect";
-import { webUntisLayer } from "../../src/client.ts";
-import { SchoolyearsClient } from "../../src/domains/schoolyears/index.ts";
-import { Credential, WebUntisConnection } from "../../src/internal/connection.ts";
-import { ConfigurationError } from "../../src/internal/errors.ts";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as LayerMap from "effect/LayerMap";
+import * as Redacted from "effect/Redacted";
+import { webUntisLayer } from "#/client.ts";
+import { SchoolyearsClient } from "#/domains/schoolyears/index.ts";
+import { Credential, WebUntisConnection } from "#/internal/connection.ts";
+import { ConfigurationError } from "#/internal/errors.ts";
 import { jsonResponse, mockHttpLayer, testConnection } from "./helpers.ts";
 
 const fromEnv = (env: Record<string, string>) =>

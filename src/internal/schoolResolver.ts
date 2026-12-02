@@ -1,5 +1,8 @@
-import { Context, Effect, Layer, SynchronizedRef } from "effect";
-import { HttpClient } from "effect/http";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as SynchronizedRef from "effect/SynchronizedRef";
+import * as HttpClient from "effect/http/HttpClient";
 import { Connection, type SchoolTarget } from "./connection.ts";
 import { findSchool } from "./discovery.ts";
 import { type DecodeError, DiscoveryError, type TransportError } from "./errors.ts";

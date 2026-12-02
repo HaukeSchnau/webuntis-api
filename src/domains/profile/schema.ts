@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 export const UserContactDataSchema = Schema.Struct({
   email: Schema.NullOr(Schema.String),

@@ -1,4 +1,5 @@
-import { Context, Effect } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 
 export const CurrentSchoolYearId = Context.Reference<number | undefined>(
   "webuntis/internal/CurrentSchoolYearId",

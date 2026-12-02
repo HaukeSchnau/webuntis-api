@@ -1,5 +1,5 @@
-import { Schema } from "effect";
-import { EntityId } from "../../internal/schema.ts";
+import * as Schema from "effect/Schema";
+import { EntityId } from "#/internal/schema.ts";
 
 export const JsonObjectSchema = Schema.Record(Schema.String, Schema.Json);
 

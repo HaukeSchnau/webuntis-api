@@ -1,15 +1,16 @@
-import { Effect, Schema } from "effect";
-import type { ParseOptions } from "effect/SchemaAST";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import type * as SchemaAST from "effect/SchemaAST";
 import { decodeError } from "./errors.ts";
 
 export const runtimeJsonParseOptions = {
   errors: "all",
-} satisfies ParseOptions;
+} satisfies SchemaAST.ParseOptions;
 
 export const strictJsonParseOptions = {
   onExcessProperty: "error",
   errors: "all",
-} satisfies ParseOptions;
+} satisfies SchemaAST.ParseOptions;
 
 /**
  * Identifier of a WebUntis entity. Integral rather than merely finite, so a

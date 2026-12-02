@@ -1,6 +1,6 @@
-import { Schema } from "effect";
-import { EntityId } from "../../internal/schema.ts";
-import { JsonObjectSchema } from "../shared/schema.ts";
+import * as Schema from "effect/Schema";
+import { EntityId } from "#/internal/schema.ts";
+import { JsonObjectSchema } from "#/domains/tenant/schema.ts";
 
 export const MessagesStatusSchema = Schema.Struct({
   unreadMessagesCount: Schema.Int,
