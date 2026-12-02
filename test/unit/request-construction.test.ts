@@ -1,17 +1,17 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
-import { WebUntisClient } from "../../src/client.ts";
-import { AppClient } from "../../src/domains/app/index.ts";
-import { ClassregClient } from "../../src/domains/classreg/index.ts";
-import { ExamsClient } from "../../src/domains/exams/index.ts";
-import { MessagesClient } from "../../src/domains/messages/index.ts";
-import { ProfileClient } from "../../src/domains/profile/index.ts";
-import { SchoolyearsClient } from "../../src/domains/schoolyears/index.ts";
-import { SessionClient } from "../../src/domains/session/index.ts";
-import { TimetableClient } from "../../src/domains/timetable/index.ts";
-import { UpstreamRejected } from "../../src/internal/errors.ts";
-import { RawViewApiClient } from "../../src/internal/raw-view-api.ts";
-import { withSchoolYear } from "../../src/internal/school-year-context.ts";
+import * as Effect from "effect/Effect";
+import { WebUntisClient } from "#/client.ts";
+import { AppClient } from "#/domains/app/index.ts";
+import { ClassregClient } from "#/domains/classreg/index.ts";
+import { ExamsClient } from "#/domains/exams/index.ts";
+import { MessagesClient } from "#/domains/messages/index.ts";
+import { ProfileClient } from "#/domains/profile/index.ts";
+import { SchoolyearsClient } from "#/domains/schoolyears/index.ts";
+import { SessionClient } from "#/domains/session/index.ts";
+import { TimetableClient } from "#/domains/timetable/index.ts";
+import { UpstreamRejected } from "#/internal/errors.ts";
+import { RawViewApiClient } from "#/internal/rawViewApi.ts";
+import { withSchoolYear } from "#/internal/schoolYearContext.ts";
 import { jsonResponse, makeCoreTestLayer, makeJwt } from "./helpers.ts";
 
 interface ObservedRequest {
@@ -440,13 +440,11 @@ const makeRecorderLayer = (
 };
 
 const getLast = (observed: Array<ObservedRequest>) => {
-  const request = observed[observed.length - 1];
+  const request = observed.at(-1);
 
-  if (request === undefined) {
-    throw new Error("Expected at least one observed request");
-  }
-
-  return request;
+  return request === undefined
+    ? Effect.die("Expected at least one observed request")
+    : Effect.succeed(request);
 };
 
 describe("request descriptors", () => {
@@ -478,7 +476,7 @@ describe("request descriptors", () => {
 
       yield* client.schoolyears.list.pipe(withSchoolYear(6));
 
-      expect(getLast(observed).headers["x-webuntis-api-school-year-id"]).toBeUndefined();
+      expect((yield* getLast(observed)).headers["x-webuntis-api-school-year-id"]).toBeUndefined();
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
   });
 
@@ -537,7 +535,7 @@ describe("request descriptors", () => {
 
       yield* client.timetable.getGrid().pipe(withSchoolYear(6));
 
-      expect(getLast(observed).headers["x-webuntis-api-school-year-id"]).toBe("6");
+      expect((yield* getLast(observed)).headers["x-webuntis-api-school-year-id"]).toBe("6");
     }).pipe(Effect.provide(makeRecorderLayer(observed, null)));
   });
 
@@ -567,7 +565,7 @@ describe("request descriptors", () => {
       const app = yield* AppClient;
       yield* app.getOnboarding({ type: "TIMETABLE" });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.method).toBe("GET");
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/onboarding");
       expect(request.query["type"]).toBe("TIMETABLE");
@@ -596,7 +594,7 @@ describe("request descriptors", () => {
         },
       ]);
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.method).toBe("GET");
       expect(request.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/app/platform-application/exam-integrations",
@@ -612,7 +610,7 @@ describe("request descriptors", () => {
       const classreg = yield* ClassregClient;
       yield* classreg.getHomeworkMeta;
 
-      const homeworkMetaRequest = getLast(observed);
+      const homeworkMetaRequest = yield* getLast(observed);
       expect(homeworkMetaRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/classreg/homework/meta",
       );
@@ -620,7 +618,7 @@ describe("request descriptors", () => {
 
       yield* classreg.getLessonTopicsMeta;
 
-      const lessonTopicsMetaRequest = getLast(observed);
+      const lessonTopicsMetaRequest = yield* getLast(observed);
       expect(lessonTopicsMetaRequest.method).toBe("GET");
       expect(lessonTopicsMetaRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/classreg/lesson-topics/meta",
@@ -638,7 +636,7 @@ describe("request descriptors", () => {
         dateRangeType: "SCHOOLYEAR",
       });
 
-      const homeworkListRequest = getLast(observed);
+      const homeworkListRequest = yield* getLast(observed);
       expect(homeworkListRequest.method).toBe("POST");
       expect(homeworkListRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/classreg/homework/list",
@@ -655,7 +653,7 @@ describe("request descriptors", () => {
       const exams = yield* ExamsClient;
       yield* exams.getExam({ id: 42 });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/exams/42");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBeUndefined();
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
@@ -672,7 +670,7 @@ describe("request descriptors", () => {
         withDeleted: false,
       });
 
-      const listRequest = getLast(observed);
+      const listRequest = yield* getLast(observed);
       expect(listRequest.url.pathname).toBe("/WebUntis/api/rest/view/v1/exams");
       expect(listRequest.query["start"]).toBe("2026-05-04");
       expect(listRequest.query["end"]).toBe("2026-05-10");
@@ -683,7 +681,7 @@ describe("request descriptors", () => {
         end: "2026-05-10",
       });
 
-      const filterRequest = getLast(observed);
+      const filterRequest = yield* getLast(observed);
       expect(filterRequest.url.pathname).toBe("/WebUntis/api/rest/view/v1/exams/filter");
       expect(filterRequest.query["start"]).toBe("2026-05-04");
       expect(filterRequest.query["end"]).toBe("2026-05-10");
@@ -693,7 +691,7 @@ describe("request descriptors", () => {
         end: "2026-05-10",
       });
 
-      const statisticsRequest = getLast(observed);
+      const statisticsRequest = yield* getLast(observed);
       expect(statisticsRequest.url.pathname).toBe("/WebUntis/api/rest/view/v1/exams/statistics");
       expect(statisticsRequest.query["start"]).toBe("2026-05-04");
       expect(statisticsRequest.query["end"]).toBe("2026-05-10");
@@ -712,7 +710,7 @@ describe("request descriptors", () => {
         examsUpcoming: [],
         examsFuture: [],
       });
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.method).toBe("GET");
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/exams/for-class");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBe("6");
@@ -726,7 +724,7 @@ describe("request descriptors", () => {
       const messages = yield* MessagesClient;
       yield* messages.getPermissions;
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/messages/permissions");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBe("7");
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
@@ -739,7 +737,7 @@ describe("request descriptors", () => {
       const messages = yield* MessagesClient;
       yield* messages.getRecipientFilter({ recipientOption: "STAFF" });
 
-      const filterRequest = getLast(observed);
+      const filterRequest = yield* getLast(observed);
       expect(filterRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/messages/recipients/STAFF/filter",
       );
@@ -749,7 +747,7 @@ describe("request descriptors", () => {
         searchText: "sei",
       });
 
-      const composeRequest = getLast(observed);
+      const composeRequest = yield* getLast(observed);
       expect(composeRequest.method).toBe("POST");
       expect(composeRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v2/messages/recipients/STAFF/filter",
@@ -762,7 +760,7 @@ describe("request descriptors", () => {
         searchText: "anna",
       });
 
-      const searchRequest = getLast(observed);
+      const searchRequest = yield* getLast(observed);
       expect(searchRequest.url.pathname).toBe(
         "/WebUntis/api/rest/view/v1/messages/recipients/STAFF/search",
       );
@@ -778,12 +776,12 @@ describe("request descriptors", () => {
       const messages = yield* MessagesClient;
       yield* messages.getMessage({ id: 42 });
 
-      const detailRequest = getLast(observed);
+      const detailRequest = yield* getLast(observed);
       expect(detailRequest.url.pathname).toBe("/WebUntis/api/rest/view/v1/messages/42");
 
       yield* messages.getReplyForm({ id: 42 });
 
-      const replyRequest = getLast(observed);
+      const replyRequest = yield* getLast(observed);
       expect(replyRequest.url.pathname).toBe("/WebUntis/api/rest/view/v1/messages/42/reply-form");
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
   });
@@ -795,7 +793,7 @@ describe("request descriptors", () => {
       const profile = yield* ProfileClient;
       yield* profile.getUserEmail;
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/profile/user-email");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBe("7");
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
@@ -808,7 +806,7 @@ describe("request descriptors", () => {
       const schoolyears = yield* SchoolyearsClient;
       yield* schoolyears.list;
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/schoolyears");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBeUndefined();
     }).pipe(Effect.provide(makeRecorderLayer(observed)));
@@ -821,7 +819,7 @@ describe("request descriptors", () => {
       const session = yield* SessionClient;
       yield* session.getStatus({ clientTimeZone: "Europe/Berlin" });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.method).toBe("POST");
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/session/status");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBeUndefined();
@@ -844,7 +842,7 @@ describe("request descriptors", () => {
         periodTypes: "STANDARD",
       });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/timetable/entries");
       expect(request.query["resources"]).toBe("2");
       expect(request.query["resourceType"]).toBe("ROOM");
@@ -875,7 +873,7 @@ describe("request descriptors", () => {
       const timetable = yield* TimetableClient;
       yield* timetable.getGrid({ timetableType: "SUBSTITUTION" });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/timetable/grid");
       expect(request.query["timetableType"]).toBe("SUBSTITUTION");
       expect(request.headers["x-webuntis-api-school-year-id"]).toBe("7");
@@ -894,7 +892,7 @@ describe("request descriptors", () => {
         resources: [1],
       });
 
-      const request = getLast(observed);
+      const request = yield* getLast(observed);
       expect(request.url.pathname).toBe("/WebUntis/api/rest/view/v1/timetable/entriesWeekOverview");
       expect(request.query["start"]).toBe("2026-05-04");
       expect(request.query["end"]).toBe("2026-05-08");

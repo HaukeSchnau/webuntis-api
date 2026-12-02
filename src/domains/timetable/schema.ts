@@ -1,11 +1,11 @@
-import { Schema } from "effect";
-import { EntityId } from "../../internal/schema.ts";
+import * as Schema from "effect/Schema";
+import { EntityId } from "#/internal/schema.ts";
 import {
   DateRangeSchema,
   DisplayResourceSchema,
   JsonObjectSchema,
   TimeRangeSchema,
-} from "../shared/schema.ts";
+} from "#/domains/tenant/schema.ts";
 
 export const TimeGridTypeSchema = Schema.Literals(["CLOCK_HOURS", "LESSON_GRID"]);
 

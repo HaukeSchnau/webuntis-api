@@ -1,5 +1,9 @@
-import { Option, Result, Schema } from "effect";
-import { Headers, HttpClientError, type HttpClientResponse } from "effect/http";
+import * as Option from "effect/Option";
+import * as Result from "effect/Result";
+import * as Schema from "effect/Schema";
+import * as Headers from "effect/http/Headers";
+import * as HttpClientError from "effect/http/HttpClientError";
+import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 export class DiscoveryError extends Schema.TaggedError<DiscoveryError>()("DiscoveryError", {
   query: Schema.String,
@@ -103,11 +107,9 @@ export type LoginError =
   | DecodeError;
 
 /**
- * Every failure a request can produce once the client is built: discovery,
- * authentication, refusals WebUntis explained, transport, response decoding,
- * and caller-input validation. `ConfigurationError` is deliberately absent
- * because it can only occur while building the client, never while running a
- * request.
+ * Every failure a request can produce once the client is built: discovery, authentication,
+ * refusals WebUntis explained, transport, response decoding, and caller-input validation.
+ * `ConfigurationError` is absent because only building the client fails with it.
  */
 export type WebUntisError =
   | DiscoveryError

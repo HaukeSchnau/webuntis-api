@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import {
   AppPlatformApplicationMenuSchema,
   DashboardCardSchema,
@@ -8,19 +8,19 @@ import {
   MobileTenantSchema,
   OnboardingSchema,
   StartupActionsSchema,
-} from "../../src/domains/app/schema.ts";
+} from "#/domains/app/schema.ts";
 import {
   ClassregAbsencesMetaSchema,
   ClassregHomeworkMetaSchema,
-} from "../../src/domains/classreg/schema.ts";
-import { ExamFilterSchema } from "../../src/domains/exams/schema.ts";
+} from "#/domains/classreg/schema.ts";
+import { ExamFilterSchema } from "#/domains/exams/schema.ts";
 import {
   MessageAttachmentSchema,
   MessageRecipientSchema,
   MessageSummarySchema,
   MessagesPermissionsSchema,
-} from "../../src/domains/messages/schema.ts";
-import { TimeGridSchema } from "../../src/domains/shared/schema.ts";
+} from "#/domains/messages/schema.ts";
+import { TimeGridSchema } from "#/domains/tenant/schema.ts";
 import {
   TimetableEntriesSchema,
   TimetableEntriesWeekOverviewSchema,
@@ -28,8 +28,8 @@ import {
   TimetableExternalCalendarItemSchema,
   TimetableFilterSelectionSchema,
   TimetableFormatDefinitionSchema,
-} from "../../src/domains/timetable/schema.ts";
-import { strictJsonParseOptions } from "../../src/internal/schema.ts";
+} from "#/domains/timetable/schema.ts";
+import { strictJsonParseOptions } from "#/internal/schema.ts";
 
 describe("strict schema decoding", () => {
   it("rejects excess properties in existing message payloads", () => {
@@ -323,6 +323,7 @@ describe("strict schema decoding", () => {
 
   it("accepts sparse background layout entries without weakening lesson entries", () => {
     const decode = Schema.decodeUnknownSync(TimetableEntriesSchema);
+    const decodeEntry = Schema.decodeUnknownSync(TimetableEntrySchema);
 
     const response = decode(
       {
@@ -359,12 +360,7 @@ describe("strict schema decoding", () => {
     );
 
     expect(response.days[0]?.backEntries[0]?.ids).toBeUndefined();
-    expect(() =>
-      Schema.decodeUnknownSync(TimetableEntrySchema)(
-        response.days[0]?.backEntries[0],
-        strictJsonParseOptions,
-      ),
-    ).toThrow();
+    expect(() => decodeEntry(response.days[0]?.backEntries[0], strictJsonParseOptions)).toThrow();
   });
 
   it("rejects non-object timetable external calendar payloads", () => {

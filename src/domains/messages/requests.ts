@@ -1,10 +1,10 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import {
   NonBlankString,
   PositiveInteger,
   RequestPolicy,
   schemaRequest,
-} from "../../internal/request.ts";
+} from "#/internal/request.ts";
 import {
   MessageComposeRecipientsSchema,
   MessageDetailSchema,

@@ -1,9 +1,13 @@
-import { Context, Effect, Layer, Result, type Types } from "effect";
-import { makeOperations } from "../../internal/domain.ts";
-import type { InvalidRequestError, WebUntisError } from "../../internal/errors.ts";
-import { WebUntisHttp } from "../../internal/http.ts";
-import { errorPathFor, validateInput } from "../../internal/request.ts";
-import type { TimeGrid } from "../shared/schema.ts";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
+import type * as Types from "effect/Types";
+import { makeOperations } from "#/internal/domain.ts";
+import type { InvalidRequestError, WebUntisError } from "#/internal/errors.ts";
+import { WebUntisHttp } from "#/internal/http.ts";
+import { errorPathFor, validateInput } from "#/internal/request.ts";
+import type { TimeGrid } from "#/domains/tenant/schema.ts";
 import {
   type TimetableAvailableRoomsRequest,
   type TimetableCalendarRequest,

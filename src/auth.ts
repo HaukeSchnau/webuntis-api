@@ -1,7 +1,9 @@
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import type { LoginError } from "./internal/errors.ts";
-import { MetadataState } from "./internal/metadata-state.ts";
-import { SessionState } from "./internal/session-state.ts";
+import { MetadataState } from "./internal/metadataState.ts";
+import { SessionState } from "./internal/sessionState.ts";
 
 export interface AuthClientShape {
   readonly ensureAuthenticated: Effect.Effect<void, LoginError>;

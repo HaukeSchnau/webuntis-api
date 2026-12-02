@@ -1,12 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
-import { WebUntisClient } from "../../src/client.ts";
-import { AppClient } from "../../src/domains/app/index.ts";
-import { ClassregClient } from "../../src/domains/classreg/index.ts";
-import { MessagesClient } from "../../src/domains/messages/index.ts";
-import { TimetableClient } from "../../src/domains/timetable/index.ts";
-import * as api from "../../src/index.ts";
+import * as Effect from "effect/Effect";
+import { WebUntisClient } from "#/client.ts";
+import { AppClient } from "#/domains/app/index.ts";
+import { ClassregClient } from "#/domains/classreg/index.ts";
+import { MessagesClient } from "#/domains/messages/index.ts";
+import { TimetableClient } from "#/domains/timetable/index.ts";
+import * as api from "#/index.ts";
 import { jsonResponse, makeCoreTestLayer, makeJwt } from "./helpers.ts";
 
 describe("public structure", () => {

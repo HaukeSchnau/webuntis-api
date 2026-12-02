@@ -1,7 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import { Context, Effect } from "effect";
-import { withSchoolYear } from "../../src/index.ts";
-import { resolveBaseUrl } from "../../src/internal/url.ts";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import { withSchoolYear } from "#/index.ts";
+import { resolveBaseUrl } from "#/internal/url.ts";
 
 class TestDependency extends Context.Service<TestDependency, { readonly value: number }>()(
   "test/TestDependency",

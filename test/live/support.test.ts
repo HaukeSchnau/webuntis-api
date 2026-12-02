@@ -3,7 +3,7 @@ import {
   normalizeMessageRecipientQuickfilters,
   normalizeSnapshotValue,
   summarizeSnapshotCollection,
-} from "../live/support.ts";
+} from "./support.ts";
 
 describe("live snapshot normalization", () => {
   it("marks volatile recipient counts as dynamic", () => {

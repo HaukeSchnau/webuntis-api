@@ -63,9 +63,9 @@ export type { SchoolTarget } from "./internal/connection.ts";
 
 export { searchSchools } from "./internal/discovery.ts";
 
-export { withSchoolYear } from "./internal/school-year-context.ts";
+export { withSchoolYear } from "./internal/schoolYearContext.ts";
 
-export type { SchoolYearScope } from "./internal/school-year-context.ts";
+export type { SchoolYearScope } from "./internal/schoolYearContext.ts";
 
 export {
   AuthError,

@@ -7,6 +7,8 @@
     "plugins": [
       {
         "name": "@effect/language-service",
+        "diagnostics": false,
+        "namespaceImportPackages": ["effect"],
         // The unstable Effect 4 modules the client and its tests build on. Any other unstable API still fails.
         "allowedUnstableApis": [
           "effect/http",

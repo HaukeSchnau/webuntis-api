@@ -1,10 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Result } from "effect";
-import {
-  TimetableClient,
-  type TimetableEntriesForResource,
-} from "../../src/domains/timetable/index.ts";
-import { DecodeError, InvalidRequestError, PermissionDenied } from "../../src/internal/errors.ts";
+import * as Effect from "effect/Effect";
+import * as Result from "effect/Result";
+import { TimetableClient, type TimetableEntriesForResource } from "#/domains/timetable/index.ts";
+import { DecodeError, InvalidRequestError, PermissionDenied } from "#/internal/errors.ts";
 import { jsonResponse, makeCoreTestLayer, makeJwt } from "./helpers.ts";
 
 const week = { start: "2026-03-16", end: "2026-03-20", resourceType: "CLASS" } as const;

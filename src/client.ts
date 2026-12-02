@@ -1,4 +1,6 @@
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { AuthClient } from "./auth.ts";
 import { AppClient } from "./domains/app/index.ts";
 import { ClassregClient } from "./domains/classreg/index.ts";
@@ -9,7 +11,7 @@ import { SchoolyearsClient } from "./domains/schoolyears/index.ts";
 import { SessionClient } from "./domains/session/index.ts";
 import { TimetableClient } from "./domains/timetable/index.ts";
 import type { WebUntisConnection } from "./internal/connection.ts";
-import { RawViewApiClient } from "./internal/raw-view-api.ts";
+import { RawViewApiClient } from "./internal/rawViewApi.ts";
 import { makeWebUntisCoreLayer } from "./internal/runtime.ts";
 
 /**
@@ -84,13 +86,10 @@ const makeLayers = (connection: WebUntisConnection) => {
 };
 
 /**
- * Every public service for one connection. Each call builds an independent
- * client with its own session, so several schools or accounts can run side by
- * side in one process. Building fails with `ConfigurationError` if a pinned
- * school's server URL is unusable.
- *
- * The layer needs an `HttpClient`. Provide `FetchHttpClient.layer` from
- * `effect/http`; logging in relies on fetch's `redirect: "manual"`.
+ * Every public service for one connection, with its own session, so several schools or accounts
+ * can run side by side. Building fails with `ConfigurationError` if a pinned server URL is
+ * unusable. The layer needs an `HttpClient`: provide `FetchHttpClient.layer` from `effect/http`,
+ * because logging in relies on fetch's `redirect: "manual"`.
  */
 export const webUntisLayer = (connection: WebUntisConnection) =>
   // The service layers are module-level values that Effect memoizes by identity,

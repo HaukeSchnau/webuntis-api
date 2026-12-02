@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import {
   AppDataSchema,
   AppExamIntegrationsSchema,
@@ -48,8 +48,8 @@ import {
   TodayMetaSchema,
   UserContactDataSchema,
   UserEmailSchema,
-} from "../../src/domains/schemas.ts";
-import { strictJsonParseOptions } from "../../src/internal/schema.ts";
+} from "#/domains/schemas.ts";
+import { strictJsonParseOptions } from "#/internal/schema.ts";
 
 const dateRange = {
   start: "2026-03-16",

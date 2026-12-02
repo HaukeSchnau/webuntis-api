@@ -395,6 +395,7 @@ The test suite is split into:
 - `test/contract` for strict drift detection and positive payload fixtures
 - `test/live/smoke.test.ts` for a small credential-gated smoke suite
 - `test/live/live.test.ts` for broader live coverage and snapshot drift detection
+- `test/live/support.test.ts` for the snapshot normalization the live suites share, which runs without credentials
 
 Without live credentials, the credential-gated tests are skipped and report which `WEBUNTIS_*` variables are missing.
 

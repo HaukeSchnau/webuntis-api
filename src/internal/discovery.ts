@@ -1,6 +1,10 @@
-import { Clock, Effect, Schema } from "effect";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-import { type School, SchoolSchema } from "../domains/schools/schema.ts";
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import { type School, SchoolSchema } from "#/domains/schools/schema.ts";
 import {
   type DecodeError,
   DiscoveryError,
@@ -32,14 +36,14 @@ const searchPayload = (query: string, now: number) => ({
  * Searches WebUntis' public school directory. Needs no account; any result can
  * be passed as the `school` of a connection.
  */
-export const searchSchools = (
+export const searchSchools: (
   query: string,
-): Effect.Effect<
+) => Effect.Effect<
   ReadonlyArray<School>,
   DiscoveryError | TransportError | DecodeError,
   HttpClient.HttpClient
-> =>
-  Effect.gen(function* () {
+> = Effect.fnUntraced(
+  function* (query) {
     const client = yield* HttpClient.HttpClient;
     const now = yield* Clock.currentTimeMillis;
 
@@ -66,7 +70,10 @@ export const searchSchools = (
     )(ok).pipe(Effect.mapError((error) => decodeError("/schoolquery2", error)));
 
     return decoded.result.schools;
-  }).pipe(Effect.withSpan("searchSchools"));
+  },
+  // The span name consumers already trace, which predates the `Service.operation` form.
+  Effect.withSpan("searchSchools"),
+);
 
 /** The sole element of `candidates`, or `undefined` if there is not exactly one. */
 const onlyMatch = (candidates: ReadonlyArray<School>): School | undefined =>

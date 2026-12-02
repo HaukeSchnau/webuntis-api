@@ -20,6 +20,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -47,8 +50,8 @@
     "@arethetypeswrong/cli": "^0.18.5",
     "@effect/tsgo": "^0.73.4",
     "@effect/vitest": "^4.0.7",
-    "@oxlint/plugins": "1.94.0",
-    "@schnau/tsconfig": "^0.1.1",
+    "@schnau/oxlint": "catalog:",
+    "@schnau/tsconfig": "catalog:",
     "@types/node": "^26.6.5",
     "effect": "^4.0.7",
     "publint": "^0.3.25",
