@@ -1,6 +1,9 @@
-import { type Duration, Effect, Schedule, Semaphore } from "effect";
-import { HttpClient } from "effect/http";
-import type { RateLimiter } from "effect/persistence";
+import type * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Schedule from "effect/Schedule";
+import * as Semaphore from "effect/Semaphore";
+import * as HttpClient from "effect/http/HttpClient";
+import type * as RateLimiter from "effect/persistence/RateLimiter";
 
 /** Per-connection limits on how hard the client may use WebUntis. Both default to unlimited. */
 export interface ConnectionLimits {
@@ -34,40 +37,39 @@ export const withTransientRetries = <E, R>(client: HttpClient.HttpClient.With<E,
  * attempt, transient retries around it, and the concurrency limit around both,
  * so a request waiting to retry keeps its slot.
  */
-export const makeConnectionClient = (
+export const makeConnectionClient = Effect.fn("Transport.makeConnectionClient")(function* (
   base: HttpClient.HttpClient,
   limiter: RateLimiter.RateLimiter,
   limits: ConnectionLimits = {},
-) =>
-  Effect.gen(function* () {
-    const { budget, concurrency } = limits;
+) {
+  const { budget, concurrency } = limits;
 
-    const budgeted =
-      budget === undefined
-        ? base
-        : base.pipe(
-            HttpClient.withRateLimiter({
-              limiter,
-              key: "connection",
-              algorithm: "token-bucket",
-              limit: budget.requests,
-              window: budget.window,
-              // Retrying a 429 is `withTransientRetries`' job; the limiter only
-              // slows every request of the connection down after one.
-              times: 0,
-            }),
-            // The limiter waits instead of failing, and its in-memory store has
-            // no failure mode, so a `RateLimiterError` here is a bug.
-            HttpClient.catchTag("RateLimiterError", (error) => Effect.die(error)),
-          );
+  const budgeted =
+    budget === undefined
+      ? base
+      : base.pipe(
+          HttpClient.withRateLimiter({
+            limiter,
+            key: "connection",
+            algorithm: "token-bucket",
+            limit: budget.requests,
+            window: budget.window,
+            // Retrying a 429 is `withTransientRetries`' job; the limiter only
+            // slows every request of the connection down after one.
+            times: 0,
+          }),
+          // The limiter waits instead of failing, and its in-memory store has
+          // no failure mode, so a `RateLimiterError` here is a bug.
+          HttpClient.catchTag("RateLimiterError", (error) => Effect.die(error)),
+        );
 
-    const retried = withTransientRetries(budgeted);
+  const retried = withTransientRetries(budgeted);
 
-    if (concurrency === undefined) {
-      return retried;
-    }
+  if (concurrency === undefined) {
+    return retried;
+  }
 
-    const semaphore = yield* Semaphore.make(concurrency);
+  const semaphore = yield* Semaphore.make(concurrency);
 
-    return HttpClient.transform(retried, (effect) => semaphore.withPermit(effect));
-  });
+  return HttpClient.transform(retried, (effect) => semaphore.withPermit(effect));
+});

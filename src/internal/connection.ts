@@ -1,4 +1,11 @@
-import { Config, Context, Data, Duration, Effect, Layer, Option, type Redacted } from "effect";
+import * as Config from "effect/Config";
+import * as Context from "effect/Context";
+import * as Data from "effect/Data";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import type * as Redacted from "effect/Redacted";
 import { ConfigurationError } from "./errors.ts";
 import type { ConnectionLimits } from "./transport.ts";
 import { resolveBaseUrl } from "./url.ts";

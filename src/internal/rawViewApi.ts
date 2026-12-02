@@ -1,4 +1,6 @@
-import { Context, Effect, Layer } from "effect";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import type { WebUntisError } from "./errors.ts";
 import { WebUntisHttp } from "./http.ts";
 import { type HeaderParams, type QueryParams, request, RequestPolicy } from "./request.ts";

@@ -164,6 +164,12 @@ settings:
 
 catalogs:
   default:
+    '@schnau/oxlint':
+      specifier: ^0.1.1
+      version: 0.1.1
+    '@schnau/tsconfig':
+      specifier: ^0.1.3
+      version: 0.1.3
     vite:
       specifier: npm:@voidzero-dev/vite-plus-core@8.3.8001
       version: 8.3.8001
@@ -188,12 +194,12 @@ importers:
       '@effect/vitest':
         specifier: ^4.0.7
         version: 4.0.7(effect@4.0.7)(vitest@5.1.1)
-      '@oxlint/plugins':
-        specifier: 1.94.0
-        version: 1.94.0
+      '@schnau/oxlint':
+        specifier: 'catalog:'
+        version: 0.1.1(@effect/tsgo@0.73.4)(vite-plus@1.8.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@vitest/ui@5.1.1)(publint@0.3.25))
       '@schnau/tsconfig':
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: 'catalog:'
+        version: 0.1.3
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5
@@ -569,8 +575,18 @@ packages:
     resolution: {integrity: sha512-4EDEmvxWtgsCnnVeBvtFIFZtUhPPt1+bA9JrSwU4Sa//6oKtzCSlGGXYJr44OD9aGISymbieJ4mCKHUygUDU+g==}
     engines: {node: '>=18'}
 
-  '@schnau/tsconfig@0.1.1':
-    resolution: {integrity: sha512-mLrQmKG5grlce+587FTjGqbDbeasUJmX5dVKR41Te4oItMdipxwUHdFY6kOw93XgjH+fItdCEbgnvQynpuY9GA==}
+  '@schnau/oxlint@0.1.1':
+    resolution: {integrity: sha512-Fy1wpnA1ebjnBPhBUJq0M4+Sz8DTTqmtqU/H2dWJuBqqj5LdPPqIm9vc5lliEE0Q4Yrw4v1vKo+b1pfkKE/Yag==}
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@effect/tsgo': ^0.73.4 || ^0.74.0
+      vite-plus: ^1.8.0
+    peerDependenciesMeta:
+      '@effect/tsgo':
+        optional: true
+
+  '@schnau/tsconfig@0.1.3':
+    resolution: {integrity: sha512-uumBbJbJ5vdTjJ2aaMdij/9gNTFXvBpy/BRkJHcqgggG0OS3t6sOamffQEi1RRZJ6yzOOPLoE6xnh0jETR0wlg==}
 
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
@@ -1640,7 +1656,14 @@ snapshots:
     dependencies:
       tinyexec: 1.3.1
 
-  '@schnau/tsconfig@0.1.1': {}
+  '@schnau/oxlint@0.1.1(@effect/tsgo@0.73.4)(vite-plus@1.8.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@vitest/ui@5.1.1)(publint@0.3.25))':
+    dependencies:
+      '@oxlint/plugins': 1.94.0
+      vite-plus: 1.8.0(@arethetypeswrong/core@0.18.5)(@types/node@26.6.5)(@vitest/ui@5.1.1)(publint@0.3.25)
+    optionalDependencies:
+      '@effect/tsgo': 0.73.4
+
+  '@schnau/tsconfig@0.1.3': {}
 
   '@sindresorhus/is@4.6.0': {}
 

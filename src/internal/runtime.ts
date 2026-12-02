@@ -1,10 +1,10 @@
-import { Layer } from "effect";
-import { RateLimiter } from "effect/persistence";
+import * as Layer from "effect/Layer";
+import * as RateLimiter from "effect/persistence/RateLimiter";
 import { Connection, type WebUntisConnection } from "./connection.ts";
 import { WebUntisHttp } from "./http.ts";
-import { MetadataState } from "./metadata-state.ts";
-import { SchoolResolver } from "./school-resolver.ts";
-import { SessionState } from "./session-state.ts";
+import { MetadataState } from "./metadataState.ts";
+import { SchoolResolver } from "./schoolResolver.ts";
+import { SessionState } from "./sessionState.ts";
 
 /**
  * Builds the runtime every domain service of one connection sits on. The

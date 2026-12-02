@@ -1,8 +1,10 @@
-import { Context, Effect, Layer } from "effect";
-import { makeOperations } from "../../internal/domain.ts";
-import type { WebUntisError } from "../../internal/errors.ts";
-import { WebUntisHttp } from "../../internal/http.ts";
-import type { Schoolyear } from "../shared/schema.ts";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { makeOperations } from "#/internal/domain.ts";
+import type { WebUntisError } from "#/internal/errors.ts";
+import { WebUntisHttp } from "#/internal/http.ts";
+import type { Schoolyear } from "#/domains/tenant/schema.ts";
 import { SchoolyearsRequests } from "./requests.ts";
 
 export interface SchoolyearsClientShape {

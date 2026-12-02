@@ -1,25 +1,22 @@
-import { Effect, Layer, Redacted, type Schema } from "effect";
-import {
-  HttpClient,
-  HttpClientError,
-  type HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
-import { makeWebUntisResearchLayer } from "../../src/client.ts";
-import {
-  Credential,
-  type SchoolTarget,
-  type WebUntisConnection,
-} from "../../src/internal/connection.ts";
-import type { WebUntisError } from "../../src/internal/errors.ts";
-import type { WebUntisHttp } from "../../src/internal/http.ts";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import type * as Schema from "effect/Schema";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
+import type * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import { makeWebUntisResearchLayer } from "#/client.ts";
+import { Credential, type SchoolTarget, type WebUntisConnection } from "#/internal/connection.ts";
+import type { WebUntisError } from "#/internal/errors.ts";
+import type { WebUntisHttp } from "#/internal/http.ts";
 import {
   type HeaderParams,
   type QueryParams,
   request,
   RequestPolicy,
   schemaRequest,
-} from "../../src/internal/request.ts";
+} from "#/internal/request.ts";
 
 export const testSchoolTarget: SchoolTarget = {
   loginName: "igs-lilienthal",
@@ -67,20 +64,33 @@ export const jsonResponse = (body: unknown, init: ResponseInit = {}) => {
   });
 };
 
+const transportError = (request: HttpClientRequest.HttpClientRequest, cause: unknown) =>
+  new HttpClientError.HttpClientError({
+    reason: new HttpClientError.TransportError({ request, cause }),
+  });
+
+/** A handler returns `undefined` for a request it doesn't expect, and the request fails. */
 export const makeMockHttpClient = (
-  handler: (request: HttpClientRequest.HttpClientRequest) => Response | Promise<Response>,
+  handler: (
+    request: HttpClientRequest.HttpClientRequest,
+  ) => Response | undefined | Promise<Response | undefined>,
 ) =>
   HttpClient.make((request) =>
     Effect.tryPromise({
-      try: async () => HttpClientResponse.fromWeb(request, await handler(request)),
-      catch: (cause) =>
-        new HttpClientError.HttpClientError({
-          reason: new HttpClientError.TransportError({
-            request,
-            cause,
-          }),
-        }),
-    }),
+      try: async () => handler(request),
+      catch: (cause) => transportError(request, cause),
+    }).pipe(
+      Effect.flatMap((response) =>
+        response === undefined
+          ? Effect.fail(
+              transportError(
+                request,
+                new Error(`Unexpected request: ${request.method} ${request.url}`),
+              ),
+            )
+          : Effect.succeed(HttpClientResponse.fromWeb(request, response)),
+      ),
+    ),
   );
 
 /** A mock `HttpClient` as a layer, for code that takes the client from context. */

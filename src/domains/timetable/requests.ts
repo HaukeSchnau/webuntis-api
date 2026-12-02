@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 import {
   DateTimeString,
   IsoDate,
@@ -8,8 +8,8 @@ import {
   PositiveInteger,
   RequestPolicy,
   schemaRequest,
-} from "../../internal/request.ts";
-import { TimeGridSchema } from "../shared/schema.ts";
+} from "#/internal/request.ts";
+import { TimeGridSchema } from "#/domains/tenant/schema.ts";
 import {
   TimetableAvailableRoomsSchema,
   TimetableCalendarSchema,

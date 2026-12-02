@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
-import { AuthClient } from "../../src/auth.ts";
-import { findSchool, searchSchools } from "../../src/internal/discovery.ts";
-import { DiscoveryError } from "../../src/internal/errors.ts";
+import * as Effect from "effect/Effect";
+import { AuthClient } from "#/auth.ts";
+import { findSchool, searchSchools } from "#/internal/discovery.ts";
+import { DiscoveryError } from "#/internal/errors.ts";
 import {
   jsonResponse,
   makeCoreTestLayer,
@@ -29,7 +29,7 @@ const searchReturning = (schools: ReadonlyArray<ReturnType<typeof school>>) =>
       return jsonResponse({ result: { schools }, id: "wu_schulsuche-1", jsonrpc: "2.0" });
     }
 
-    throw new Error(`Unexpected request: ${request.method} ${request.url}`);
+    return undefined;
   });
 
 describe("school search", () => {

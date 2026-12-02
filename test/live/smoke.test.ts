@@ -1,9 +1,10 @@
 import { describe, expect, layer } from "@effect/vitest";
-import { Effect, Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { AuthClient } from "../../src/auth.ts";
-import { WebUntisClient, webUntisLayer } from "../../src/client.ts";
-import { WebUntisConnection } from "../../src/internal/connection.ts";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { AuthClient } from "#/auth.ts";
+import { WebUntisClient, webUntisLayer } from "#/client.ts";
+import { WebUntisConnection } from "#/internal/connection.ts";
 import {
   liveEnvMissing,
   normalizeAppData,
@@ -20,39 +21,33 @@ const liveLayer = Layer.unwrap(WebUntisConnection.fromEnv.pipe(Effect.map(webUnt
 
 describe.skipIf(!hasLiveEnv)("live WebUntis smoke", () => {
   layer(liveLayer, { excludeTestServices: true })("with live layer", (it) => {
-    it.effect(
-      "bootstraps auth and reads app metadata",
-      () =>
-        Effect.gen(function* () {
-          const auth = yield* AuthClient;
-          const client = yield* WebUntisClient;
-          yield* auth.ensureAuthenticated;
+    it.effect("bootstraps auth and reads app metadata", () =>
+      Effect.gen(function* () {
+        const auth = yield* AuthClient;
+        const client = yield* WebUntisClient;
+        yield* auth.ensureAuthenticated;
 
-          const appData = yield* client.app.getData;
-          expect(appData.tenant.id.length).toBeGreaterThan(0);
-          expect(appData.currentSchoolYear === null || appData.currentSchoolYear.id > 0).toBe(true);
-          expect(normalizeAppData(appData)).toMatchSnapshot();
-        }),
-      30_000,
+        const appData = yield* client.app.getData;
+        expect(appData.tenant.id.length).toBeGreaterThan(0);
+        expect(appData.currentSchoolYear === null || appData.currentSchoolYear.id > 0).toBe(true);
+        expect(normalizeAppData(appData)).toMatchSnapshot();
+      }),
     );
 
-    it.effect(
-      "reads bootstrap and home endpoints",
-      () =>
-        Effect.gen(function* () {
-          const client = yield* WebUntisClient;
-          const home = yield* client.app.getHome;
-          const mobileData = yield* client.app.getMobileData;
-          const startupActions = yield* client.app.getStartupActions;
+    it.effect("reads bootstrap and home endpoints", () =>
+      Effect.gen(function* () {
+        const client = yield* WebUntisClient;
+        const home = yield* client.app.getHome;
+        const mobileData = yield* client.app.getMobileData;
+        const startupActions = yield* client.app.getStartupActions;
 
-          expect(home.schoolName).toContain("IGS");
-          expect(mobileData.schoolYear === null || mobileData.schoolYear.id > 0).toBe(true);
-          expect(Array.isArray(startupActions.startupActions)).toBe(true);
-          expect(normalizeHome(home)).toMatchSnapshot();
-          expect(normalizeMobileData(mobileData)).toMatchSnapshot();
-          expect(normalizeStartupActions(startupActions)).toMatchSnapshot();
-        }),
-      30_000,
+        expect(home.schoolName).toContain("IGS");
+        expect(mobileData.schoolYear === null || mobileData.schoolYear.id > 0).toBe(true);
+        expect(Array.isArray(startupActions.startupActions)).toBe(true);
+        expect(normalizeHome(home)).toMatchSnapshot();
+        expect(normalizeMobileData(mobileData)).toMatchSnapshot();
+        expect(normalizeStartupActions(startupActions)).toMatchSnapshot();
+      }),
     );
   });
 });

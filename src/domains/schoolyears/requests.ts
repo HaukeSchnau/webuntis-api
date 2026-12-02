@@ -1,6 +1,6 @@
-import { Schema } from "effect";
-import { RequestPolicy, schemaRequest } from "../../internal/request.ts";
-import { SchoolyearSchema } from "../shared/schema.ts";
+import * as Schema from "effect/Schema";
+import { RequestPolicy, schemaRequest } from "#/internal/request.ts";
+import { SchoolyearSchema } from "#/domains/tenant/schema.ts";
 
 const SchoolyearsSchema = Schema.Array(SchoolyearSchema);
 

@@ -1,4 +1,4 @@
-import type { Redacted } from "effect";
+import type * as Redacted from "effect/Redacted";
 import type { InvalidCredentials } from "./errors.ts";
 
 /** Lifetime assumed for a token whose `exp` claim could not be read. */

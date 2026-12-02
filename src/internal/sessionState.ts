@@ -1,6 +1,16 @@
-import { Clock, Context, Effect, Layer, Redacted, Ref, Schema, SynchronizedRef } from "effect";
-import { Cookies, FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
-import { RateLimiter } from "effect/persistence";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import * as SynchronizedRef from "effect/SynchronizedRef";
+import * as Cookies from "effect/http/Cookies";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as RateLimiter from "effect/persistence/RateLimiter";
 import { Connection, type Credential } from "./connection.ts";
 import {
   AuthError,
@@ -8,7 +18,7 @@ import {
   InvalidCredentials,
   type LoginError,
 } from "./errors.ts";
-import { SchoolResolver } from "./school-resolver.ts";
+import { SchoolResolver } from "./schoolResolver.ts";
 import type { AuthenticatedState, SessionCache } from "./state.ts";
 import { emptySessionState, hasFreshToken, tokenFallbackValidityMs } from "./state.ts";
 import { makeConnectionClient } from "./transport.ts";
@@ -93,140 +103,132 @@ export class SessionState extends Context.Service<SessionState, SessionStateShap
         HttpClient.withCookiesRef(cookiesRef),
       );
 
-      const refreshSessionState = (previous: SessionCache) =>
-        Effect.gen(function* () {
-          const school = yield* schoolResolver.resolve;
-          const { baseUrl } = school;
+      const refreshSessionState = Effect.fn("SessionState.refreshSessionState")(function* (
+        previous: SessionCache,
+      ) {
+        const school = yield* schoolResolver.resolve;
+        const { baseUrl } = school;
 
-          const seedResponse = yield* client
-            .execute(
-              HttpClientRequest.get(`${baseUrl}/index.do`).pipe(HttpClientRequest.acceptJson),
-            )
-            .pipe(
-              Effect.mapError((error) =>
-                httpClientErrorToTransportError("GET", `${baseUrl}/index.do`, error),
-              ),
-            );
+        const seedResponse = yield* client
+          .execute(HttpClientRequest.get(`${baseUrl}/index.do`).pipe(HttpClientRequest.acceptJson))
+          .pipe(
+            Effect.mapError((error) =>
+              httpClientErrorToTransportError("GET", `${baseUrl}/index.do`, error),
+            ),
+          );
 
-          if (seedResponse.status < 200 || seedResponse.status >= 400) {
-            return yield* AuthError.make({
-              stage: "bootstrap",
-              status: seedResponse.status,
-              message: `Seed request failed for ${baseUrl}`,
-            });
-          }
+        if (seedResponse.status < 200 || seedResponse.status >= 400) {
+          return yield* AuthError.make({
+            stage: "bootstrap",
+            status: seedResponse.status,
+            message: `Seed request failed for ${baseUrl}`,
+          });
+        }
 
-          const loginResponse = yield* client
-            .execute(
-              HttpClientRequest.post(`${baseUrl}/j_spring_security_check`).pipe(
-                HttpClientRequest.bodyUrlParams(loginForm(school.loginName, credential)),
-              ),
-            )
-            .pipe(
-              Effect.provideService(FetchHttpClient.RequestInit, {
-                redirect: "manual",
-              }),
-              Effect.mapError((error) =>
-                httpClientErrorToTransportError(
-                  "POST",
-                  `${baseUrl}/j_spring_security_check`,
-                  error,
-                ),
-              ),
-            );
+        const loginResponse = yield* client
+          .execute(
+            HttpClientRequest.post(`${baseUrl}/j_spring_security_check`).pipe(
+              HttpClientRequest.bodyUrlParams(loginForm(school.loginName, credential)),
+            ),
+          )
+          .pipe(
+            Effect.provideService(FetchHttpClient.RequestInit, {
+              redirect: "manual",
+            }),
+            Effect.mapError((error) =>
+              httpClientErrorToTransportError("POST", `${baseUrl}/j_spring_security_check`, error),
+            ),
+          );
 
-          if (loginResponse.status < 200 || loginResponse.status >= 400) {
+        if (loginResponse.status < 200 || loginResponse.status >= 400) {
+          return yield* AuthError.make({
+            stage: "login",
+            status: loginResponse.status,
+            message: `WebUntis login handshake failed for ${credential.username}`,
+          });
+        }
+
+        if (loginResponse.status === 200) {
+          const loginBody = yield* loginResponse.text.pipe(
+            Effect.mapError((error) =>
+              httpClientErrorToTransportError("POST", `${baseUrl}/j_spring_security_check`, error),
+            ),
+          );
+
+          if (loginResponseLooksLikeHtml(loginBody)) {
             return yield* AuthError.make({
               stage: "login",
               status: loginResponse.status,
-              message: `WebUntis login handshake failed for ${credential.username}`,
+              message: "WebUntis login returned HTML instead of a redirect",
             });
           }
+        }
 
-          if (loginResponse.status === 200) {
-            const loginBody = yield* loginResponse.text.pipe(
-              Effect.mapError((error) =>
-                httpClientErrorToTransportError(
-                  "POST",
-                  `${baseUrl}/j_spring_security_check`,
-                  error,
-                ),
-              ),
-            );
-
-            if (loginResponseLooksLikeHtml(loginBody)) {
-              return yield* AuthError.make({
-                stage: "login",
-                status: loginResponse.status,
-                message: "WebUntis login returned HTML instead of a redirect",
-              });
-            }
-          }
-
-          const tokenResponse = yield* client
-            .execute(HttpClientRequest.get(`${baseUrl}/api/token/new`))
-            .pipe(
-              Effect.provideService(FetchHttpClient.RequestInit, {
-                redirect: "manual",
-              }),
-              Effect.mapError((error) =>
-                httpClientErrorToTransportError("GET", `${baseUrl}/api/token/new`, error),
-              ),
-            );
-
-          // A rejected password still gets a 302 from the login form; only the
-          // token endpoint tells, by redirecting to the anonymous start page.
-          const rejected = InvalidCredentials.make({
-            school: school.loginName,
-            message: `WebUntis rejected the credential for ${credential.username} at ${school.loginName}`,
-          });
-
-          if (
-            (tokenResponse.status >= 300 && tokenResponse.status < 400) ||
-            tokenResponse.status === 401
-          ) {
-            return yield* rejected;
-          }
-
-          if (tokenResponse.status < 200 || tokenResponse.status >= 300) {
-            return yield* AuthError.make({
-              stage: "token",
-              status: tokenResponse.status,
-              message: `Token minting failed for ${baseUrl}`,
-            });
-          }
-
-          const tokenString = (yield* tokenResponse.text.pipe(
+        const tokenResponse = yield* client
+          .execute(HttpClientRequest.get(`${baseUrl}/api/token/new`))
+          .pipe(
+            Effect.provideService(FetchHttpClient.RequestInit, {
+              redirect: "manual",
+            }),
             Effect.mapError((error) =>
               httpClientErrorToTransportError("GET", `${baseUrl}/api/token/new`, error),
             ),
-          )).trim();
+          );
 
-          if (tokenString.length === 0 || loginResponseLooksLikeHtml(tokenString)) {
-            return yield* rejected;
-          }
-
-          const now = yield* Clock.currentTimeMillis;
-
-          return {
-            resolvedSchool: school,
-            tenantId: school.tenantId,
-            token: Redacted.make(tokenString),
-            tokenExpiresAt: parseJwtExpiration(tokenString) ?? now + tokenFallbackValidityMs,
-            generation: previous.generation + 1,
-          } satisfies AuthenticatedState;
+        // A rejected password still gets a 302 from the login form; only the
+        // token endpoint tells, by redirecting to the anonymous start page.
+        const rejected = InvalidCredentials.make({
+          school: school.loginName,
+          message: `WebUntis rejected the credential for ${credential.username} at ${school.loginName}`,
         });
+
+        if (
+          (tokenResponse.status >= 300 && tokenResponse.status < 400) ||
+          tokenResponse.status === 401
+        ) {
+          return yield* rejected;
+        }
+
+        if (tokenResponse.status < 200 || tokenResponse.status >= 300) {
+          return yield* AuthError.make({
+            stage: "token",
+            status: tokenResponse.status,
+            message: `Token minting failed for ${baseUrl}`,
+          });
+        }
+
+        const tokenString = (yield* tokenResponse.text.pipe(
+          Effect.mapError((error) =>
+            httpClientErrorToTransportError("GET", `${baseUrl}/api/token/new`, error),
+          ),
+        )).trim();
+
+        if (tokenString.length === 0 || loginResponseLooksLikeHtml(tokenString)) {
+          return yield* rejected;
+        }
+
+        const now = yield* Clock.currentTimeMillis;
+
+        return {
+          resolvedSchool: school,
+          tenantId: school.tenantId,
+          token: Redacted.make(tokenString),
+          tokenExpiresAt: parseJwtExpiration(tokenString) ?? now + tokenFallbackValidityMs,
+          generation: previous.generation + 1,
+        } satisfies AuthenticatedState;
+      });
 
       /** Logs in and records a refused credential so later calls fail without asking WebUntis. */
       const login = (state: SessionCache): Effect.Effect<LoginAttempt, LoginError> =>
         refreshSessionState(state).pipe(
           Effect.map((next): LoginAttempt => [Effect.succeed(next), next]),
-          Effect.catchTag("InvalidCredentials", (error): Effect.Effect<LoginAttempt> =>
-            Effect.succeed([
-              Effect.fail(error),
-              { ...emptySessionState(state.generation), rejected: error },
-            ]),
-          ),
+          Effect.catchTags({
+            InvalidCredentials: (error): Effect.Effect<LoginAttempt> =>
+              Effect.succeed([
+                Effect.fail(error),
+                { ...emptySessionState(state.generation), rejected: error },
+              ]),
+          }),
         );
 
       const ensureAuthenticated = SynchronizedRef.modifyEffect(
