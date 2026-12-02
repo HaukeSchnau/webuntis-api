@@ -1,3 +1,5 @@
 creation_rules:
   - path_regex: secrets/.*\.env$
-    age: age18q0vl05uxfugy0wemxwgd5y0rnrcxw9l5srkf3nhhf3ju4klufhq9vcwk3
+    # Hauke's admin key (his MacBook) and the agents' key, which every fleet host has in
+    # ~/.config/sops/age/keys.txt; the same recipients as the fleet's secrets files.
+    age: age1mw4drjh87949taxfh2wcqr0z88jflk2hlua3l9xmxj99pfuvneqs8umaed,age1f54r04y4dm2zd0gf6squk2s6svsu2q8gem0xt4h0e0knzmny8e0scqtlc0
