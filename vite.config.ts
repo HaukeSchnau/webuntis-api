@@ -67,10 +67,7 @@ export default defineConfig({
       "test/consumer",
       ...agentTooling,
     ],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
-      "vite-plus/prefer-vite-plus-imports": "error",
-
       // The type-aware rules that keep `any` out, plus a few mechanical hygiene rules the preset
       // leaves to each repository.
       "typescript/no-unsafe-argument": "error",

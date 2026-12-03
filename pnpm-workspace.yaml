@@ -3,7 +3,7 @@ minimumReleaseAgeExclude:
   - "@schnau/oxlint"
   - "@schnau/tsconfig"
 catalog:
-  "@schnau/oxlint": ^0.1.1
+  "@schnau/oxlint": ^0.1.2
   "@schnau/tsconfig": ^0.1.3
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest: 5.1.1
