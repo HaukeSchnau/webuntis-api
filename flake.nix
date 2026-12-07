@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     projects-sdk = {
-      url = "github:HaukeSchnau/projects-sdk/v0.1.0";
+      url = "github:HaukeSchnau/projects-sdk/v0.5.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -23,7 +23,12 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          toolchain = builtins.attrValues (projects-sdk.lib.toolchain { inherit pkgs; });
+          toolchain = builtins.attrValues (
+            projects-sdk.lib.toolchain {
+              inherit pkgs;
+              root = ./.;
+            }
+          );
         in
         {
           ci = pkgs.mkShellNoCC { packages = toolchain; };
