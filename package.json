@@ -48,14 +48,14 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@effect/tsgo": "^0.73.4",
+    "@effect/tsgo": "^0.76.2",
     "@effect/vitest": "^4.0.7",
     "@schnau/oxlint": "catalog:",
     "@schnau/tsconfig": "catalog:",
     "@types/node": "^26.6.5",
     "effect": "^4.0.7",
     "publint": "^0.3.25",
-    "tsrs": "7.1.0-beta.tsrs4",
+    "tsrs": "7.1.0-rc.1",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
