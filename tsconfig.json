@@ -1,6 +1,8 @@
 {
   "extends": "@schnau/tsconfig/effect",
   "compilerOptions": {
+    // Mirrors package.json "imports" for Bun, which rejects "#/" imports (1.4.5).
+    "paths": { "#/*": ["./src/*"] },
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node"],
     // This list replaces the base's `plugins`, so it repeats the Effect entry.

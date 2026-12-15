@@ -43,14 +43,18 @@ The service graph is split into a few distinct layers, built once per connection
 
 ## Development
 
-Enter the reproducible development shell and install the pinned pnpm dependencies:
+Enter the reproducible development shell and install the locked dependencies with Bun:
 
 ```bash
 nix develop
-pnpm install
+bun install
 ```
 
-The shell provides Node.js, pnpm, Just, SOPS, and age. Vite+ is installed with the project dependencies and exposes the `vp` command inside the shell.
+A checkout that pnpm installed into keeps pnpm's `node_modules/.pnpm` layout through a plain
+`bun install`, and the tests then load stale packages from it. Run `rm -rf node_modules` once before
+the first `bun install`, or `bun install --force --frozen-lockfile`.
+
+The shell provides Bun, Node.js, Just, SOPS, and age. Vite+ is installed with the project dependencies and exposes the `vp` command inside the shell.
 
 ## Quick Start
 
@@ -407,7 +411,7 @@ npm Trusted Publishing supports GitHub-hosted runners.
 
 A release is an exact `v<package-version>` tag. Push the version commit to Forgejo, then tag that
 commit. The mirror copies branches and tags to GitHub. The workflow rejects a tag that does not
-match `package.json`, installs the frozen dependency graph, runs `pnpm run qa`, and publishes through
+match `package.json`, installs the frozen dependency graph, runs `bun run qa`, and publishes through
 npm's short-lived OIDC credential. It does not store an npm token.
 
 The mirror normally syncs within 15 minutes.
