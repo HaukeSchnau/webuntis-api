@@ -9,7 +9,8 @@ node_bin="${NODE_BIN:-node}"
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
 
-package_path="$temp_dir/$(basename "$(bun pm pack --destination "$temp_dir" --quiet | tail -n 1)")"
+package_file="$(bun pm pack --destination "$temp_dir" --quiet | tail -n 1)"
+package_path="$temp_dir/$(basename "$package_file")"
 effect_peer_range="$(
   node -p 'JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).peerDependencies.effect' \
     "$repo_root/package.json"

@@ -50,6 +50,10 @@ nix develop
 bun install
 ```
 
+A checkout that pnpm installed into keeps pnpm's `node_modules/.pnpm` layout through a plain
+`bun install`, and the tests then load stale packages from it. Run `rm -rf node_modules` once before
+the first `bun install`, or `bun install --force --frozen-lockfile`.
+
 The shell provides Bun, Node.js, Just, SOPS, and age. Vite+ is installed with the project dependencies and exposes the `vp` command inside the shell.
 
 ## Quick Start
