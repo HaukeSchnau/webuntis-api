@@ -1,10 +1,10 @@
 import * as Layer from "effect/Layer";
 import * as RateLimiter from "effect/persistence/RateLimiter";
-import { Connection, type WebUntisConnection } from "./connection.ts";
-import { WebUntisHttp } from "./http.ts";
-import { MetadataState } from "./metadataState.ts";
-import { SchoolResolver } from "./schoolResolver.ts";
-import { SessionState } from "./sessionState.ts";
+import { makeConnectionLayer, type WebUntisConnection } from "./connection.ts";
+import { webUntisHttpLayer } from "./http.ts";
+import { metadataStateLayer } from "./metadataState.ts";
+import { resolverLayer } from "./schoolResolver.ts";
+import { sessionStateLayer } from "./sessionState.ts";
 
 /**
  * Builds the runtime every domain service of one connection sits on. The
@@ -15,10 +15,10 @@ import { SessionState } from "./sessionState.ts";
 export const makeWebUntisCoreLayer = (connection: WebUntisConnection) => {
   // In-memory, and fresh per connection because `webUntisLayer` builds in `Layer.fresh`.
   const limiterLayer = RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory));
-  const connectionLayer = Layer.mergeAll(Connection.layer(connection), limiterLayer);
-  const schoolResolverLayer = SchoolResolver.layer.pipe(Layer.provideMerge(connectionLayer));
-  const sessionLayer = SessionState.layer.pipe(Layer.provideMerge(schoolResolverLayer));
-  const metadataLayer = MetadataState.layer.pipe(Layer.provideMerge(sessionLayer));
+  const connectionLayer = Layer.mergeAll(makeConnectionLayer(connection), limiterLayer);
+  const schoolResolverLayer = resolverLayer.pipe(Layer.provideMerge(connectionLayer));
+  const sessionLayer = sessionStateLayer.pipe(Layer.provideMerge(schoolResolverLayer));
+  const metadataLayer = metadataStateLayer.pipe(Layer.provideMerge(sessionLayer));
 
-  return WebUntisHttp.layer.pipe(Layer.provideMerge(metadataLayer));
+  return webUntisHttpLayer.pipe(Layer.provideMerge(metadataLayer));
 };

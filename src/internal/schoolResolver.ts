@@ -33,29 +33,29 @@ const toResolvedSchool = (query: string, target: SchoolTarget) => {
 /** Resolves the connection's school once and caches the target for every later login. */
 export class SchoolResolver extends Context.Service<SchoolResolver, SchoolResolverShape>()(
   "webuntis/internal/SchoolResolver",
-) {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const { school } = yield* Connection;
-      const client = yield* HttpClient.HttpClient;
-      const cacheRef = yield* SynchronizedRef.make<ResolvedSchool | undefined>(undefined);
+) {}
 
-      const lookup =
-        typeof school === "string"
-          ? findSchool(school).pipe(
-              Effect.provideService(HttpClient.HttpClient, client),
-              Effect.flatMap((found) => toResolvedSchool(school, found)),
-            )
-          : toResolvedSchool(school.loginName, school);
+export const resolverLayer = Layer.effect(
+  SchoolResolver,
+  Effect.gen(function* () {
+    const { school } = yield* Connection;
+    const client = yield* HttpClient.HttpClient;
+    const cacheRef = yield* SynchronizedRef.make<ResolvedSchool | undefined>(undefined);
 
-      const resolve = SynchronizedRef.modifyEffect(cacheRef, (cached) =>
-        cached === undefined
-          ? lookup.pipe(Effect.map((resolved) => [resolved, resolved] as const))
-          : Effect.succeed([cached, cached] as const),
-      );
+    const lookup =
+      typeof school === "string"
+        ? findSchool(school).pipe(
+            Effect.provideService(HttpClient.HttpClient, client),
+            Effect.flatMap((found) => toResolvedSchool(school, found)),
+          )
+        : toResolvedSchool(school.loginName, school);
 
-      return SchoolResolver.of({ resolve });
-    }),
-  );
-}
+    const resolve = SynchronizedRef.modifyEffect(cacheRef, (cached) =>
+      cached === undefined
+        ? lookup.pipe(Effect.map((resolved) => [resolved, resolved] as const))
+        : Effect.succeed([cached, cached] as const),
+    );
+
+    return SchoolResolver.of({ resolve });
+  }),
+);

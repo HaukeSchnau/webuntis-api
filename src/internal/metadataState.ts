@@ -39,82 +39,81 @@ export interface MetadataStateShape {
 
 export class MetadataState extends Context.Service<MetadataState, MetadataStateShape>()(
   "webuntis/internal/MetadataState",
-) {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const sessionState = yield* SessionState;
-      const stateRef = yield* SynchronizedRef.make<MetadataCache>(emptyMetadataState());
+) {}
 
-      const fetchMetadata = Effect.fn("MetadataState.fetchMetadata")(function* (
-        session: AuthenticatedState,
-        mayRetry: boolean = true,
-      ): Effect.fn.Return<readonly [MetadataSnapshot, MetadataCache], MetadataError> {
-        const response = yield* sessionState.client
-          .execute(
-            HttpClientRequest.get(
-              `${session.resolvedSchool.baseUrl}/api/rest/view/v1/app/data`,
-            ).pipe(HttpClientRequest.acceptJson, HttpClientRequest.bearerToken(session.token)),
-          )
-          .pipe(
-            Effect.mapError((error) =>
-              httpClientErrorToTransportError("GET", "api/rest/view/v1/app/data", error),
-            ),
-          );
+export const metadataStateLayer = Layer.effect(
+  MetadataState,
+  Effect.gen(function* () {
+    const sessionState = yield* SessionState;
+    const stateRef = yield* SynchronizedRef.make<MetadataCache>(emptyMetadataState());
 
-        if (response.status < 200 || response.status >= 300) {
-          const body = yield* response.text.pipe(Effect.orElseSucceed(() => ""));
+    const fetchMetadata = Effect.fn("MetadataState.fetchMetadata")(function* (
+      session: AuthenticatedState,
+      mayRetry: boolean = true,
+    ): Effect.fn.Return<readonly [MetadataSnapshot, MetadataCache], MetadataError> {
+      const response = yield* sessionState.client
+        .execute(
+          HttpClientRequest.get(`${session.resolvedSchool.baseUrl}/api/rest/view/v1/app/data`).pipe(
+            HttpClientRequest.acceptJson,
+            HttpClientRequest.bearerToken(session.token),
+          ),
+        )
+        .pipe(
+          Effect.mapError((error) =>
+            httpClientErrorToTransportError("GET", "api/rest/view/v1/app/data", error),
+          ),
+        );
 
-          if (response.status === 401) {
-            if (mayRetry) {
-              yield* sessionState.invalidate(session.generation);
-              const refreshedSession = yield* sessionState.ensureAuthenticated;
+      if (response.status < 200 || response.status >= 300) {
+        const body = yield* response.text.pipe(Effect.orElseSucceed(() => ""));
 
-              return yield* fetchMetadata(refreshedSession, false);
-            }
+        if (response.status === 401) {
+          if (mayRetry) {
+            yield* sessionState.invalidate(session.generation);
+            const refreshedSession = yield* sessionState.ensureAuthenticated;
 
-            return yield* AuthError.make({
-              stage: "metadata",
-              status: response.status,
-              message: `Metadata bootstrap failed: ${body}`,
-            });
+            return yield* fetchMetadata(refreshedSession, false);
           }
 
-          const now = yield* Clock.currentTimeMillis;
-
-          return yield* responseError("GET", "api/rest/view/v1/app/data", response, body, now);
+          return yield* AuthError.make({
+            stage: "metadata",
+            status: response.status,
+            message: `Metadata bootstrap failed: ${body}`,
+          });
         }
 
-        const appData = yield* HttpClientResponse.schemaBodyJson(
-          BootstrapAppDataSchema,
-          runtimeJsonParseOptions,
-        )(response).pipe(
-          Effect.mapError((error) => decodeError("api/rest/view/v1/app/data", error)),
-        );
+        const now = yield* Clock.currentTimeMillis;
 
-        const metadata = {
-          tenantId: appData.tenant.id,
-          schoolYearId: appData.currentSchoolYear?.id,
-          sessionGeneration: session.generation,
-        } satisfies MetadataCache;
+        return yield* responseError("GET", "api/rest/view/v1/app/data", response, body, now);
+      }
 
-        return [toMetadataSnapshot(session, metadata), metadata] as const;
-      });
+      const appData = yield* HttpClientResponse.schemaBodyJson(
+        BootstrapAppDataSchema,
+        runtimeJsonParseOptions,
+      )(response).pipe(Effect.mapError((error) => decodeError("api/rest/view/v1/app/data", error)));
 
-      const ensureMetadata = Effect.gen(function* () {
-        const session = yield* sessionState.ensureAuthenticated;
+      const metadata = {
+        tenantId: appData.tenant.id,
+        schoolYearId: appData.currentSchoolYear?.id,
+        sessionGeneration: session.generation,
+      } satisfies MetadataCache;
 
-        return yield* SynchronizedRef.modifyEffect(stateRef, (metadata) =>
-          hasMetadataForSession(metadata, session)
-            ? Effect.succeed([toMetadataSnapshot(session, metadata), metadata] as const)
-            : fetchMetadata(session),
-        );
-      });
+      return [toMetadataSnapshot(session, metadata), metadata] as const;
+    });
 
-      return MetadataState.of({
-        ensureMetadata,
-        clear: SynchronizedRef.set(stateRef, emptyMetadataState()),
-      });
-    }),
-  );
-}
+    const ensureMetadata = Effect.gen(function* () {
+      const session = yield* sessionState.ensureAuthenticated;
+
+      return yield* SynchronizedRef.modifyEffect(stateRef, (metadata) =>
+        hasMetadataForSession(metadata, session)
+          ? Effect.succeed([toMetadataSnapshot(session, metadata), metadata] as const)
+          : fetchMetadata(session),
+      );
+    });
+
+    return MetadataState.of({
+      ensureMetadata,
+      clear: SynchronizedRef.set(stateRef, emptyMetadataState()),
+    });
+  }),
+);

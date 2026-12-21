@@ -176,127 +176,127 @@ export interface Decoded<A> {
 
 export class WebUntisHttp extends Context.Service<WebUntisHttp, WebUntisHttpShape>()(
   "webuntis/internal/WebUntisHttp",
-) {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const metadataState = yield* MetadataState;
-      const sessionState = yield* SessionState;
+) {}
 
-      /**
-       * Auth-only requests still need a tenant id. When the session did not
-       * carry one, fall back to the metadata bootstrap so both the initial
-       * attempt and its retry resolve the same headers (ADR 0001).
-       */
-      const resolveState = (policy: RequestPolicy) =>
-        policy === RequestPolicy.AuthOnly
-          ? sessionState.ensureAuthenticated.pipe(
-              Effect.flatMap((session) =>
-                session.tenantId === undefined
-                  ? metadataState.ensureMetadata
-                  : Effect.succeed<RequestState>(session),
-              ),
-            )
-          : metadataState.ensureMetadata;
+export const webUntisHttpLayer = Layer.effect(
+  WebUntisHttp,
+  Effect.gen(function* () {
+    const metadataState = yield* MetadataState;
+    const sessionState = yield* SessionState;
 
-      const executeRequest = (
-        state: RequestState,
-        method: HttpMethod,
-        path: string,
-        options: RequestOptions,
-      ) =>
-        buildRequest(state, method, path, options).pipe(
-          Effect.flatMap((request) =>
-            sessionState.client
-              .execute(request)
-              .pipe(Effect.mapError((error) => transportError(method, path, error))),
-          ),
-        );
+    /**
+     * Auth-only requests still need a tenant id. When the session did not
+     * carry one, fall back to the metadata bootstrap so both the initial
+     * attempt and its retry resolve the same headers (ADR 0001).
+     */
+    const resolveState = (policy: RequestPolicy) =>
+      policy === RequestPolicy.AuthOnly
+        ? sessionState.ensureAuthenticated.pipe(
+            Effect.flatMap((session) =>
+              session.tenantId === undefined
+                ? metadataState.ensureMetadata
+                : Effect.succeed<RequestState>(session),
+            ),
+          )
+        : metadataState.ensureMetadata;
 
-      /** Runs a request, retrying exactly once if the session was rejected. */
-      const execute = Effect.fn("WebUntisHttp.execute")(function* (
-        method: HttpMethod,
-        path: string,
-        options: RequestOptions = {},
-      ) {
-        const policy = options.policy ?? RequestPolicy.Metadata;
-        const attemptOptions = { ...options, policy };
+    const executeRequest = (
+      state: RequestState,
+      method: HttpMethod,
+      path: string,
+      options: RequestOptions,
+    ) =>
+      buildRequest(state, method, path, options).pipe(
+        Effect.flatMap((request) =>
+          sessionState.client
+            .execute(request)
+            .pipe(Effect.mapError((error) => transportError(method, path, error))),
+        ),
+      );
 
-        const state = yield* resolveState(policy);
-        const initialResponse = yield* executeRequest(state, method, path, attemptOptions);
+    /** Runs a request, retrying exactly once if the session was rejected. */
+    const execute = Effect.fn("WebUntisHttp.execute")(function* (
+      method: HttpMethod,
+      path: string,
+      options: RequestOptions = {},
+    ) {
+      const policy = options.policy ?? RequestPolicy.Metadata;
+      const attemptOptions = { ...options, policy };
 
-        // Only 401 means the session is gone. A 403 is a permission the
-        // account lacks, and logging in again would not change it.
-        if (initialResponse.status !== 401) {
-          return yield* failIfNonSuccess(method, path, initialResponse);
-        }
+      const state = yield* resolveState(policy);
+      const initialResponse = yield* executeRequest(state, method, path, attemptOptions);
 
-        yield* drainBody(initialResponse);
-        yield* sessionState.invalidate(state.generation);
+      // Only 401 means the session is gone. A 403 is a permission the
+      // account lacks, and logging in again would not change it.
+      if (initialResponse.status !== 401) {
+        return yield* failIfNonSuccess(method, path, initialResponse);
+      }
 
-        const refreshedState = yield* resolveState(policy);
+      yield* drainBody(initialResponse);
+      yield* sessionState.invalidate(state.generation);
 
-        const retriedResponse = yield* executeRequest(refreshedState, method, path, attemptOptions);
+      const refreshedState = yield* resolveState(policy);
 
-        return yield* failIfNonSuccess(method, path, retriedResponse);
+      const retriedResponse = yield* executeRequest(refreshedState, method, path, attemptOptions);
+
+      return yield* failIfNonSuccess(method, path, retriedResponse);
+    });
+
+    const executeResolved = (
+      resolved: ResolvedRequestDescriptor,
+    ): Effect.Effect<HttpClientResponse.HttpClientResponse, WebUntisError> =>
+      execute(resolved.method, resolved.path, {
+        body: resolved.body,
+        headers: resolved.headers,
+        policy: resolved.policy,
+        query: resolved.query,
+        supportsSchoolYearScope: resolved.supportsSchoolYearScope,
       });
 
-      const executeResolved = (
-        resolved: ResolvedRequestDescriptor,
-      ): Effect.Effect<HttpClientResponse.HttpClientResponse, WebUntisError> =>
-        execute(resolved.method, resolved.path, {
-          body: resolved.body,
-          headers: resolved.headers,
-          policy: resolved.policy,
-          query: resolved.query,
-          supportsSchoolYearScope: resolved.supportsSchoolYearScope,
-        });
+    const request: WebUntisHttpShape["request"] = (descriptor, input) =>
+      validateAndResolveRequest(descriptor, input).pipe(Effect.flatMap(executeResolved));
 
-      const request: WebUntisHttpShape["request"] = (descriptor, input) =>
-        validateAndResolveRequest(descriptor, input).pipe(Effect.flatMap(executeResolved));
+    const executeJson = (resolved: ResolvedRequestDescriptor) =>
+      executeResolved(resolved).pipe(
+        Effect.flatMap((response) =>
+          response.json.pipe(Effect.mapError((error) => decodeError(resolved.path, error))),
+        ),
+      );
 
-      const executeJson = (resolved: ResolvedRequestDescriptor) =>
-        executeResolved(resolved).pipe(
-          Effect.flatMap((response) =>
-            response.json.pipe(Effect.mapError((error) => decodeError(resolved.path, error))),
+    const requestJson: WebUntisHttpShape["requestJson"] = (descriptor, input) =>
+      validateAndResolveRequest(descriptor, input).pipe(Effect.flatMap(executeJson));
+
+    const requestSchema: WebUntisHttpShape["requestSchema"] = (descriptor, input) =>
+      validateAndResolveRequest(descriptor, input).pipe(
+        Effect.flatMap((resolved) =>
+          executeJson(resolved).pipe(
+            Effect.flatMap(decodeResponse(descriptor.schema, resolved.path)),
           ),
-        );
+        ),
+      );
 
-      const requestJson: WebUntisHttpShape["requestJson"] = (descriptor, input) =>
-        validateAndResolveRequest(descriptor, input).pipe(Effect.flatMap(executeJson));
-
-      const requestSchema: WebUntisHttpShape["requestSchema"] = (descriptor, input) =>
-        validateAndResolveRequest(descriptor, input).pipe(
-          Effect.flatMap((resolved) =>
-            executeJson(resolved).pipe(
-              Effect.flatMap(decodeResponse(descriptor.schema, resolved.path)),
-            ),
-          ),
-        );
-
-      const requestDecoded: WebUntisHttpShape["requestDecoded"] = (descriptor, input) =>
-        validateAndResolveRequest(descriptor, input).pipe(
-          Effect.flatMap((resolved) =>
-            executeJson(resolved).pipe(
-              Effect.flatMap((raw) =>
-                decodeResponse(
-                  descriptor.schema,
-                  resolved.path,
-                )(raw).pipe(
-                  Effect.result,
-                  Effect.map((decoded) => ({ raw, decoded })),
-                ),
+    const requestDecoded: WebUntisHttpShape["requestDecoded"] = (descriptor, input) =>
+      validateAndResolveRequest(descriptor, input).pipe(
+        Effect.flatMap((resolved) =>
+          executeJson(resolved).pipe(
+            Effect.flatMap((raw) =>
+              decodeResponse(
+                descriptor.schema,
+                resolved.path,
+              )(raw).pipe(
+                Effect.result,
+                Effect.map((decoded) => ({ raw, decoded })),
               ),
             ),
           ),
-        );
+        ),
+      );
 
-      return WebUntisHttp.of({
-        request,
-        requestJson,
-        requestSchema,
-        requestDecoded,
-      });
-    }),
-  );
-}
+    return WebUntisHttp.of({
+      request,
+      requestJson,
+      requestSchema,
+      requestDecoded,
+    });
+  }),
+);

@@ -107,17 +107,17 @@ const connectionProblem = ({ school, limits = {} }: WebUntisConnection): string 
 /** The connection one client graph was built for. */
 export class Connection extends Context.Service<Connection, WebUntisConnection>()(
   "webuntis/internal/Connection",
-) {
-  /** Rejects a connection that cannot work before anything talks to WebUntis. */
-  static readonly layer = (connection: WebUntisConnection) =>
-    Layer.effect(
-      this,
-      Effect.suspend(() => {
-        const problem = connectionProblem(connection);
+) {}
 
-        return problem === undefined
-          ? Effect.succeed(connection)
-          : Effect.fail(ConfigurationError.make({ message: problem }));
-      }),
-    );
-}
+/** Rejects a connection that cannot work before anything talks to WebUntis. */
+export const makeConnectionLayer = (connection: WebUntisConnection) =>
+  Layer.effect(
+    Connection,
+    Effect.suspend(() => {
+      const problem = connectionProblem(connection);
+
+      return problem === undefined
+        ? Effect.succeed(connection)
+        : Effect.fail(ConfigurationError.make({ message: problem }));
+    }),
+  );

@@ -284,13 +284,11 @@ export const normalizeTodayMeta = (value: TodayMeta) => normalizeUnknown(value);
 
 /** A refused request as status, path, and body, whichever error class reported it. */
 export const normalizeRejection = (error: unknown) => {
-  if (
-    !(
-      error instanceof TransportError ||
-      error instanceof PermissionDenied ||
-      error instanceof UpstreamRejected
-    )
-  ) {
+  if (!(
+    error instanceof TransportError ||
+    error instanceof PermissionDenied ||
+    error instanceof UpstreamRejected
+  )) {
     return expect.unreachable(`expected a refused request, got ${String(error)}`);
   }
 
