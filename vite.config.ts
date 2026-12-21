@@ -1,9 +1,5 @@
 import { Preset } from "@schnau/oxlint";
-import { createRequire } from "node:module";
-import path from "node:path";
 import { defineConfig } from "vite-plus";
-
-const tsrsPackage = createRequire(import.meta.url).resolve("tsrs/package.json");
 
 const agentTooling = [
   ".agent/**",
@@ -29,10 +25,7 @@ export default defineConfig({
     platform: "node",
     target: "node22",
     dts: {
-      // The tsdown that Vite+ 1.8 bundles has no "tsrs" generator. Its "tsgo" generator runs any
-      // tsc 7 CLI, so it runs tsrs. Switch to `generator: "tsrs"` once Vite+ bundles one that has it.
-      generator: "tsgo",
-      tsgo: { path: path.join(path.dirname(tsrsPackage), "bin/tsrs") },
+      generator: "tsrs",
       sourcemap: true,
     },
     sourcemap: true,
@@ -123,6 +116,12 @@ export default defineConfig({
       "anti-slop/no-unknown-returns": "off",
     },
     overrides: [
+      {
+        // These ten exported clients expose `.layer` in the published declarations. Moving it
+        // off the class would break callers, so keep the rule on for internal services.
+        files: ["src/auth.ts", "src/client.ts", "src/domains/*/index.ts"],
+        rules: { "effecttsgo/no-static-layer-on-service": "off" },
+      },
       {
         // The schema entry point re-exports every domain schema module whole, so a new schema is
         // public by construction (CONTEXT.md), and the structure test snapshots the root's exports

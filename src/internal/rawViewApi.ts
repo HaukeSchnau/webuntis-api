@@ -21,26 +21,26 @@ export interface RawViewApiClientShape {
 
 export class RawViewApiClient extends Context.Service<RawViewApiClient, RawViewApiClientShape>()(
   "webuntis/internal/RawViewApiClient",
-) {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const http = yield* WebUntisHttp;
+) {}
 
-      return RawViewApiClient.of({
-        getJson: (path, options = {}) =>
-          http.requestJson(
-            request<void>({
-              method: "GET",
-              path,
-              policy: options.policy ?? RequestPolicy.Metadata,
-              query: () => options.query ?? {},
-              headers: () => options.headers ?? {},
-              supportsSchoolYearScope: options.supportsSchoolYearScope,
-            }),
-            undefined,
-          ),
-      });
-    }),
-  );
-}
+export const rawViewApiLayer = Layer.effect(
+  RawViewApiClient,
+  Effect.gen(function* () {
+    const http = yield* WebUntisHttp;
+
+    return RawViewApiClient.of({
+      getJson: (path, options = {}) =>
+        http.requestJson(
+          request<void>({
+            method: "GET",
+            path,
+            policy: options.policy ?? RequestPolicy.Metadata,
+            query: () => options.query ?? {},
+            headers: () => options.headers ?? {},
+            supportsSchoolYearScope: options.supportsSchoolYearScope,
+          }),
+          undefined,
+        ),
+    });
+  }),
+);

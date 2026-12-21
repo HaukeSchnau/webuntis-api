@@ -11,7 +11,7 @@ import { SchoolyearsClient } from "./domains/schoolyears/index.ts";
 import { SessionClient } from "./domains/session/index.ts";
 import { TimetableClient } from "./domains/timetable/index.ts";
 import type { WebUntisConnection } from "./internal/connection.ts";
-import { RawViewApiClient } from "./internal/rawViewApi.ts";
+import { rawViewApiLayer } from "./internal/rawViewApi.ts";
 import { makeWebUntisCoreLayer } from "./internal/runtime.ts";
 
 /**
@@ -104,7 +104,7 @@ export const webUntisLayer = (connection: WebUntisConnection) =>
  */
 export const makeWebUntisResearchLayer = (connection: WebUntisConnection) => {
   const layers = makeLayers(connection);
-  const researchLayer = RawViewApiClient.layer.pipe(Layer.provide(layers.coreLayer));
+  const researchLayer = rawViewApiLayer.pipe(Layer.provide(layers.coreLayer));
 
   return Layer.fresh(Layer.mergeAll(layers.publicLayer, researchLayer, layers.coreLayer));
 };
