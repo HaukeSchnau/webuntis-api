@@ -405,11 +405,11 @@ Without live credentials, the credential-gated tests are skipped and report whic
 
 ## Releasing
 
-Forgejo is the canonical repository. Its public
+[Tangled](https://tangled.schnau.dev/schnau.dev/webuntis-api) holds the canonical repository. Its public
 [GitHub mirror](https://github.com/HaukeSchnau/webuntis-api) runs the npm release workflow because
 npm Trusted Publishing supports GitHub-hosted runners.
 
-A release is an exact `v<package-version>` tag. Push the version commit to Forgejo, then tag that
+A release is an exact `v<package-version>` tag. Push the version commit to Tangled, then tag that
 commit. The mirror copies branches and tags to GitHub. The workflow rejects a tag that does not
 match `package.json`, installs the frozen dependency graph, runs `bun run qa`, and publishes through
 npm's short-lived OIDC credential. It does not store an npm token.
