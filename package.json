@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@effect/tsgo": "^0.80.0",
+    "@effect/tsgo": "^0.81.1",
     "@effect/vitest": "^4.0.7",
     "@schnau/oxlint": "^0.1.2",
     "@schnau/tsconfig": "^0.1.3",
